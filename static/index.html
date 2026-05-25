@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水锤效应模拟器 - 管道压力冲击分析</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>水锤效应模拟器</h1>
+            <p class="subtitle">工业管道压力冲击分析工具</p>
+        </header>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <h2>参数设置</h2>
+                <form id="simForm">
+                    <div class="form-group">
+                        <label for="L">管道长度 (m)</label>
+                        <input type="number" id="L" name="L" value="100" min="1" max="5000" step="1">
+                        <span class="unit">米</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v0">初始流速 (m/s)</label>
+                        <input type="number" id="v0" name="v0" value="2.0" min="0.1" max="10" step="0.1">
+                        <span class="unit">米/秒</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Tc">阀门关闭时间 (s)</label>
+                        <input type="number" id="Tc" name="Tc" value="0.5" min="0.01" max="10" step="0.01">
+                        <span class="unit">秒</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="D">管道直径 (m)</label>
+                        <input type="number" id="D" name="D" value="0.5" min="0.05" max="2" step="0.05">
+                        <span class="unit">米</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="material">管道材质</label>
+                        <select id="material" name="material">
+                            <option value="steel">钢管/铁管</option>
+                            <option value="copper">铜管</option>
+                            <option value="pvc">塑料管(PVC)</option>
+                            <option value="hdpe">聚乙烯管(HDPE)</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="a">波速 (m/s)</label>
+                        <input type="number" id="a" name="a" value="1200" min="100" max="3000" step="10">
+                        <span class="unit">米/秒</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="f">摩擦系数</label>
+                        <input type="number" id="f" name="f" value="0.02" min="0.001" max="0.1" step="0.001">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="H0">初始压头 (m)</label>
+                        <input type="number" id="H0" name="H0" value="50" min="1" max="500" step="1">
+                        <span class="unit">米</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="N">网格数</label>
+                        <input type="number" id="N" name="N" value="100" min="20" max="500" step="10">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="T_total">模拟总时间 (s)</label>
+                        <input type="number" id="T_total" name="T_total" value="5.0" min="0.5" max="30" step="0.5">
+                        <span class="unit">秒</span>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" id="startBtn" class="btn btn-primary">开始模拟</button>
+                        <button type="button" id="pauseBtn" class="btn btn-secondary" disabled>暂停</button>
+                        <button type="button" id="resetBtn" class="btn btn-reset">重置</button>
+                    </div>
+                </form>
+
+                <div class="info-panel">
+                    <h3>实时信息</h3>
+                    <div class="info-item">
+                        <span class="label">管道材质:</span>
+                        <span id="materialInfo" class="value">钢管/铁管</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">计算波速:</span>
+                        <span id="waveSpeedInfo" class="value">1200 m/s</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">当前时间:</span>
+                        <span id="currentTime" class="value">0.000 s</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">最大压力:</span>
+                        <span id="maxPressure" class="value">0.00 m</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">压力增幅:</span>
+                        <span id="pressureIncrease" class="value">0.00%</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">阀门开度:</span>
+                        <span id="valveOpening" class="value">100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-panel">
+                <h2>压力波传递可视化</h2>
+                <div class="chart-container">
+                    <canvas id="pressureChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="velocityChart"></canvas>
+                </div>
+
+                <div class="timeline-container">
+                    <label for="timeline">时间进度:</label>
+                    <input type="range" id="timeline" min="0" max="1000" value="0" step="1">
+                    <span id="timelineLabel">0.000 s</span>
+                </div>
+
+                <div class="animation-controls">
+                    <label for="speedControl">播放速度:</label>
+                    <select id="speedControl">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="2">2x</option>
+                        <option value="5">5x</option>
+                        <option value="10">10x</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="description">
+            <h3>水锤效应说明</h3>
+            <p>水锤效应是指在压力管道中，由于阀门突然关闭或开启，导致水流速度急剧变化，从而产生压力冲击的现象。本模拟器使用特征线法（MOC）求解水锤方程，模拟阀门关闭过程中管道内各点的压力随时间的变化。</p>
+            <ul>
+                <li><strong>压力波速度</strong>: 压力波在管道中以约1000-1400 m/s的速度传播</li>
+                <li><strong>关键参数</strong>: 阀门关闭时间越短，产生的压力冲击越大</li>
+                <li><strong>防护措施</strong>: 可通过延长关闭时间、安装缓闭阀或设置调压室来减轻水锤效应</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
